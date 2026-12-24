@@ -65,6 +65,31 @@ private:
     std::filesystem::path pfad_;
 };
 
+struct CsvOptionen {
+    char trennzeichen = ';';        // so erwartet es Excel mit deutschen Einstellungen
+    bool dezimalkomma = false;      // 12.5 wird 12,5
+    bool ueberschreiben = false;    // vorhandene Dateien ersetzen
+};
+
+// CSV mit Kopfzeile: UTF-8 mit Byte-Order-Mark, Zeilenende CR LF, Anführungszeichen bei Bedarf.
+std::string csvText(const Tabelle& tabelle, const CsvOptionen& optionen = {});
+
+// Schreibt je Tabelle eine Datei <Vorsilbe>_<Tabelle>.csv in den Ordner.
+class CsvZiel : public Exportziel {
+public:
+    CsvZiel(std::filesystem::path ordner, std::string vorsilbe, CsvOptionen optionen = {})
+        : ordner_(std::move(ordner)), vorsilbe_(std::move(vorsilbe)), optionen_(optionen) {}
+    void schreiben(const Datei& datei) override;
+    // Dateien des letzten Schreibens.
+    const std::vector<std::filesystem::path>& dateien() const { return dateien_; }
+
+private:
+    std::filesystem::path ordner_;
+    std::string vorsilbe_;
+    CsvOptionen optionen_;
+    std::vector<std::filesystem::path> dateien_;
+};
+
 // Dateizugriff im Binärmodus (ANF-114).
 std::string ladeDatei(const std::filesystem::path& pfad);
 void speichereDatei(const std::filesystem::path& pfad, const std::string& inhalt);

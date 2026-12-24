@@ -1,4 +1,4 @@
-// Kommandozeilenprogramm: Excel nach TXT umwandeln und TXT-Dateien prüfen.
+// Kommandozeilenprogramm: Excel nach TXT und TXT nach CSV umwandeln, TXT-Dateien prüfen.
 #include <filesystem>
 #include <iostream>
 #include <string>
@@ -19,6 +19,8 @@ namespace {
 constexpr const char* kHilfe =
     "Verwendung:\n"
     "  b1konverter umwandeln <Eingabe.xlsx> <Ausgabe.txt> [Optionen]\n"
+    "  b1konverter csv <Datei.txt> [Ordner] [--dezimalkomma] [--ueberschreiben]\n"
+    "      eine CSV-Datei je Tabelle; ohne Ordner neben der TXT-Datei\n"
     "  b1konverter pruefen <Datei.txt>\n"
     "\n"
     "Optionen für umwandeln:\n"
@@ -74,10 +76,32 @@ int pruefen(const std::vector<fs::path>& a) {
     return 0;
 }
 
+int csv(const std::vector<fs::path>& a) {
+    CsvOptionen optionen;
+    std::vector<fs::path> pfade;
+    for (std::size_t i = 1; i < a.size(); ++i) {
+        const std::string s = a[i].u8string();
+        if (s == "--dezimalkomma") optionen.dezimalkomma = true;
+        else if (s == "--ueberschreiben") optionen.ueberschreiben = true;
+        else if (s.compare(0, 2, "--") == 0) { std::cerr << "Unbekannte Option: " << s << "\n" << kHilfe; return 2; }
+        else pfade.push_back(a[i]);
+    }
+    if (pfade.empty() || pfade.size() > 2) { std::cerr << kHilfe; return 2; }
+    const fs::path ordner = pfade.size() == 2 ? pfade[1] : pfade[0].parent_path();
+    const Datei d = TxtQuelle(pfade[0]).lesen();
+    std::error_code ec;
+    if (pfade.size() == 2) fs::create_directories(ordner, ec);
+    CsvZiel ziel(ordner, pfade[0].stem().u8string(), optionen);
+    ziel.schreiben(d);
+    for (const auto& p : ziel.dateien()) std::cout << "Geschrieben: " << p.u8string() << "\n";
+    return 0;
+}
+
 int start(const std::vector<fs::path>& a) {
     try {
         const std::string befehl = a.empty() ? "" : a[0].u8string();
         if (befehl == "umwandeln") return umwandeln(a);
+        if (befehl == "csv") return csv(a);
         if (befehl == "pruefen") return pruefen(a);
         std::cerr << kHilfe;
         return 2;

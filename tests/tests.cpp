@@ -175,9 +175,36 @@ static void testeExcel(const fs::path& daten) {
     wirft("DATEI", "fehlende Datei", [&] { ladeDatei(daten / "gibt_es_nicht"); });
 }
 
+static void testeCsv() {
+    const Tabelle t{"A/B", {"Text", "Zahl;x"},
+                    {{"a;b \"c\"", "-12.5"}, {"Zeile 1\nZeile 2", "24.12.2026"}, {" Rand", "1.2.3"}, {"", ""}}};
+    CsvOptionen o;
+    gleich(csvText(t, o),
+           "\xEF\xBB\xBFText;\"Zahl;x\"\r\n\"a;b \"\"c\"\"\";-12.5\r\n\"Zeile 1\nZeile 2\";24.12.2026\r\n"
+           "\" Rand\";1.2.3\r\n;\r\n", "CSV");
+    o.dezimalkomma = true;
+    const std::string k = csvText(t, o);
+    gleich(k.find(";-12,5\r") != std::string::npos && k.find("24.12.2026") != std::string::npos &&
+                   k.find("1.2.3") != std::string::npos ? "ja" : "nein", "ja", "CSV mit Dezimalkomma");
+
+    const fs::path ordner = fs::temp_directory_path() / "b1tests_csv";
+    fs::remove_all(ordner);
+    fs::create_directories(ordner);
+    Datei d = beispiel();
+    d.tabellen = {t, {"a|b", {"x"}, {}}};
+    CsvZiel ziel(ordner, "Export");
+    ziel.schreiben(d);
+    gleich(ziel.dateien()[0].filename().u8string() + " " + ziel.dateien()[1].filename().u8string(),
+           "Export_A_B.csv Export_a_b_2.csv", "CSV-Dateinamen");
+    gleich(ladeDatei(ziel.dateien()[0]), csvText(t), "CSV-Datei");
+    wirft("DATEI", "CSV nicht überschreiben", [&] { ziel.schreiben(d); });
+    fs::remove_all(ordner);
+}
+
 int main(int argc, char** argv) {
     try {
         testeFormat();
+        testeCsv();
         testeExcel(argc > 1 ? fs::path(argv[1]) : fs::path("tests/daten"));
     } catch (const std::exception& e) {
         std::cerr << "Abbruch: " << e.what() << "\n";

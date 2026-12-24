@@ -30,7 +30,12 @@ ctest --test-dir build -C Release --output-on-failure
 ```
 b1konverter umwandeln Getraenke.xlsx Getraenke.txt --freitext "Mein Export"
 b1konverter pruefen Getraenke.txt
+b1konverter csv Getraenke.txt
 ```
+
+`csv` schreibt je Tabelle eine Datei, z. B. `Getraenke_Liste.csv`: Semikolon als Trennzeichen,
+UTF-8 mit Byte-Order-Mark. `--dezimalkomma` schreibt `12,5` statt `12.5`, damit Excel mit
+deutschen Einstellungen Zahlen erkennt. Als zweites Argument ist ein Zielordner möglich.
 
 ## Verwendung in C++
 
